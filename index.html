@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="color-scheme" content="light only" />
+<title>Gratidão em Dia · Vida Longa e Feliz</title>
+
+<style>
+  /* ============================================================
+     Gratidão em Dia
+     Single-file, no network, no build, no dependencies.
+     Tokens, layout, and components all inlined below.
+     ============================================================ */
+
+  :root {
+    /* nighttime cream surfaces */
+    --night-cream:      #f3e8da;
+    --night-cream-deep: #ede0ce;
+    --night-paper:      #fbf5e8;
+    --night-hair:       #e0d4bf;
+    --night-hair-soft:  #ebe1cf;
+
+    /* softened teal — readable at night, still recognizably teal */
+    --teal-soft:        #4a9b96;
+    --teal-soft-deep:   #357d78;
+    --teal-soft-tint:   rgba(74, 155, 150, 0.10);
+
+    /* lime — positive action */
+    --lime:             #b1d927;
+    --lime-deep:        #9bc11d;
+    --lime-ink:         #3a4a0a;
+
+    /* tiny orange accents only */
+    --orange-tiny:      #f9782a;
+
+    /* text */
+    --ink:              #2c2f33;
+    --body:             #4a4f54;
+    --body-2:           #6b7077;
+    --body-3:           #95938a;
+
+    --tracking-caps:    0.12em;
+    --ease-out:         cubic-bezier(0.2, 0.7, 0.2, 1);
+    --dur-base:         220ms;
+
+    /* type — system stacks chosen for personality + universal availability.
+       Display stack leads with Iowan Old Style (iOS/macOS) and Palatino
+       (Windows/Linux), falling back to Georgia. Italics in all three carry
+       genuine warmth. Sans uses the platform's native UI face. */
+    --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Palatino LT STD',
+                    Palatino, 'URW Palladio L', 'Book Antiqua', Georgia, serif;
+    --font-sans:    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text',
+                    'Segoe UI', system-ui, 'Helvetica Neue', sans-serif;
+
+    --shadow-card:   0 1px 2px rgba(74,79,84,0.04),
+                     0 8px 24px rgba(74,79,84,0.06);
+    --shadow-card-h: 0 2px 4px rgba(74,79,84,0.05),
+                     0 14px 36px rgba(74,79,84,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--night-cream);
+    color: var(--body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    /* faint warm vignette — like a single desk lamp */
+    background-image:
+      radial-gradient(ellipse 90% 60% at 50% 0%, rgba(255,247,232,0.55), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection { background: rgba(74, 155, 150, 0.28); color: var(--ink); }
+
+  button { font: inherit; color: inherit; }
+
+  /* ---------- shell ---------- */
+  .shell {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 56px) clamp(20px, 5vw, 32px) 120px;
+  }
+
+  /* ---------- masthead ---------- */
+  .mast {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 28px;
+  }
+  .mast-brand {
+    display: flex; align-items: center; gap: 12px;
+    color: var(--ink);
+  }
+  .mast-mark {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--night-paper);
+    border: 1px solid var(--night-hair);
+    display: grid; place-items: center;
+    box-shadow: 0 1px 2px rgba(74,79,84,0.06);
+    flex: none;
+  }
+  .mast-word {
+    font-family: var(--font-display);
+    font-size: 24px;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.005em;
+  }
+  .mast-word em {
+    font-style: italic;
+    color: var(--teal-soft-deep);
+  }
+  .mast-meta {
+    font-size: 11px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--body-3);
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 500;
+  }
+  .mast-meta .dot {
+    width: 5px; height: 5px; border-radius: 999px; background: var(--orange-tiny);
+    display: inline-block;
+  }
+
+  /* ---------- tabs ---------- */
+  .tabs {
+    display: flex; gap: 28px;
+    border-bottom: 1px solid var(--night-hair-soft);
+    margin-bottom: 48px;
+  }
+  .tab {
+    appearance: none; background: none; border: none; padding: 14px 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--body-2);
+    cursor: pointer;
+    position: relative;
+    transition: color var(--dur-base) var(--ease-out);
+    letter-spacing: -0.005em;
+    display: inline-flex; align-items: baseline; gap: 6px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+  .tab[aria-selected="true"]::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+    height: 2px; background: var(--teal-soft);
+    border-radius: 2px 2px 0 0;
+  }
+  .tab .num {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--teal-soft);
+    font-size: 17px;
+    opacity: 0.75;
+  }
+  .tab[aria-selected="true"] .num { opacity: 1; }
+  .tab .num .dot { color: var(--orange-tiny); }
+
+  /* ---------- date block ---------- */
+  .date-block { margin: 0 0 40px; }
+  .date-eyebrow {
+    font-size: 11px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--body-3);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 500;
+  }
+  .date-eyebrow .rule { flex: 1; height: 1px; background: var(--night-hair-soft); }
+  .date-eyebrow .moment {
+    display: inline-flex; align-items: center; gap: 7px;
+    color: var(--body-2);
+  }
+  .date-display {
+    font-family: var(--font-display);
+    font-size: clamp(44px, 7vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    display: flex; align-items: baseline; gap: 14px;
+    flex-wrap: wrap;
+    margin: 0;
+    font-weight: 400;
+  }
+  .date-display .month {
+    font-style: italic;
+    color: var(--teal-soft-deep);
+  }
+  .date-display .year {
+    font-size: 0.5em;
+    color: var(--body-3);
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- prompt line ---------- */
+  .prompt-line {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 20px;
+    color: var(--body);
+    line-height: 1.45;
+    margin: 0 0 28px;
+    padding-left: 16px;
+    border-left: 2px solid var(--teal-soft);
+  }
+
+  /* ---------- form ---------- */
+  .form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
+
+  .field {
+    position: relative;
+    background: var(--night-paper);
+    border: 1px solid var(--night-hair);
+    border-radius: 16px;
+    transition: border-color var(--dur-base) var(--ease-out),
+                box-shadow var(--dur-base) var(--ease-out);
+  }
+  .field:focus-within {
+    border-color: var(--teal-soft);
+    box-shadow: 0 0 0 3px var(--teal-soft-tint);
+  }
+  .field-num {
+    position: absolute; top: 18px; left: 22px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 24px;
+    color: var(--teal-soft);
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+  .field-num .dot { color: var(--orange-tiny); }
+  .field textarea {
+    width: 100%;
+    border: none; background: transparent;
+    resize: none;
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink);
+    padding: 18px 22px 18px 56px;
+    min-height: 64px;
+    outline: none;
+    font-weight: 400;
+    overflow: hidden;
+  }
+  .field textarea::placeholder {
+    color: var(--body-3);
+    font-style: italic;
+    font-family: var(--font-display);
+    font-size: 18px;
+    opacity: 0.85;
+  }
+
+  .form-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+  .form-note {
+    font-size: 13px;
+    color: var(--body-2);
+    font-style: italic;
+    font-family: var(--font-display);
+  }
+  .save-row {
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .btn-save {
+    appearance: none; border: 1px solid var(--lime-deep);
+    background: var(--lime);
+    color: var(--lime-ink);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.005em;
+    padding: 12px 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 10px;
+    transition: all var(--dur-base) var(--ease-out);
+    box-shadow: 0 1px 2px rgba(140,170,20,0.18),
+                0 6px 16px rgba(140,170,20,0.16);
+  }
+  .btn-save:hover:not(:disabled) {
+    background: var(--lime-deep);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(140,170,20,0.22),
+                0 10px 22px rgba(140,170,20,0.22);
+  }
+  .btn-save:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+  .btn-save:disabled {
+    background: var(--night-cream-deep);
+    border-color: var(--night-hair);
+    color: var(--body-3);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+  .btn-save svg { stroke-width: 2; }
+
+  .saved-chip {
+    font-size: 13px;
+    color: var(--teal-soft-deep);
+    font-style: italic;
+    font-family: var(--font-display);
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+  .saved-chip.show { opacity: 1; }
+
+  /* ---------- entries ---------- */
+  .entries-head {
+    display: flex; align-items: center; gap: 14px;
+    margin: 64px 0 24px;
+  }
+  .entries-head .label {
+    font-size: 11px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--body-3);
+    font-weight: 500;
+  }
+  .entries-head .rule { flex: 1; height: 1px; background: var(--night-hair-soft); }
+  .entries-head .count {
+    font-family: var(--font-display); font-style: italic;
+    color: var(--body-2);
+    font-size: 15px;
+  }
+
+  .entries { display: flex; flex-direction: column; gap: 16px; }
+
+  .entry {
+    background: var(--night-paper);
+    border: 1px solid var(--night-hair-soft);
+    border-radius: 18px;
+    padding: 22px 26px;
+    position: relative;
+    transition: box-shadow var(--dur-base) var(--ease-out),
+                transform var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out);
+    animation: rise 480ms var(--ease-out) both;
+  }
+  .entry:hover {
+    box-shadow: var(--shadow-card-h);
+    transform: translateY(-1px);
+    border-color: var(--night-hair);
+  }
+  .entry:hover .entry-delete,
+  .entry:focus-within .entry-delete { opacity: 1; }
+
+  .entry-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .entry-date {
+    font-family: var(--font-display);
+    font-size: 22px;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    margin: 0;
+    font-weight: 400;
+  }
+  .entry-date em {
+    font-style: italic;
+    color: var(--teal-soft-deep);
+  }
+  .entry-weekday {
+    font-size: 11px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--body-3);
+    font-weight: 500;
+  }
+  .entry-list {
+    list-style: none; padding: 0; margin: 0;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .entry-list li {
+    display: grid; grid-template-columns: 22px 1fr; align-items: baseline;
+    column-gap: 4px;
+    color: var(--body);
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+  .entry-list li .marker {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--teal-soft);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .entry-list li .marker .dot { color: var(--orange-tiny); }
+
+  .entry-delete {
+    position: absolute; top: 14px; right: 14px;
+    appearance: none; border: none; background: transparent;
+    color: var(--body-3);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out),
+                background-color var(--dur-base) var(--ease-out),
+                color var(--dur-base) var(--ease-out);
+    line-height: 0;
+  }
+  .entry-delete:hover { background: var(--night-cream-deep); color: var(--ink); }
+  .entry-delete:focus-visible {
+    opacity: 1; outline: none;
+    box-shadow: 0 0 0 3px var(--teal-soft-tint);
+  }
+
+  .empty {
+    background: transparent;
+    border: 1px dashed var(--night-hair);
+    border-radius: 18px;
+    padding: 36px 28px;
+    text-align: center;
+    color: var(--body-2);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .empty .small {
+    display: block; margin-top: 6px;
+    font-family: var(--font-sans); font-style: normal;
+    font-size: 13px; color: var(--body-3);
+  }
+
+  /* ---------- article tab ---------- */
+  .article .eyebrow {
+    font-size: 11px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--orange-tiny);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 600;
+  }
+  .article .eyebrow .dot { width: 5px; height: 5px; background: var(--orange-tiny); border-radius: 999px; }
+  .article h1 {
+    font-family: var(--font-display);
+    font-size: clamp(38px, 6vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin: 0 0 18px;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  .article h1 em { font-style: italic; color: var(--teal-soft-deep); }
+  .article .lede {
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1.4;
+    color: var(--body);
+    margin: 0 0 36px;
+    max-width: 560px;
+    font-style: normal;
+  }
+  .article p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--body);
+    margin: 0 0 22px;
+    text-wrap: pretty;
+  }
+  .article > p:first-of-type::first-letter {
+    font-family: var(--font-display);
+    font-size: 3.6em;
+    float: left;
+    line-height: 0.88;
+    padding: 6px 10px 0 0;
+    color: var(--ink);
+    font-style: normal;
+  }
+  .article h2 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    color: var(--ink);
+    margin: 44px 0 14px;
+    letter-spacing: -0.015em;
+    font-weight: 400;
+    display: flex; align-items: baseline; gap: 12px;
+    line-height: 1.15;
+  }
+  .article h2 .num {
+    font-style: italic;
+    color: var(--teal-soft);
+    font-size: 20px;
+    opacity: 0.85;
+  }
+  .article h2 .num .dot { color: var(--orange-tiny); }
+  .article .pull {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 26px;
+    line-height: 1.3;
+    color: var(--ink);
+    border-left: 2px solid var(--teal-soft);
+    padding: 6px 0 6px 22px;
+    margin: 32px 0;
+  }
+  .article .signoff {
+    margin-top: 56px;
+    padding-top: 36px;
+    border-top: 1px solid var(--night-hair-soft);
+  }
+  .article .signoff-lede {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.4;
+    color: var(--ink);
+    margin: 0 0 18px;
+  }
+  .article .signoff-list {
+    list-style: none; padding: 0; margin: 0 0 28px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .article .signoff-list li {
+    display: grid; grid-template-columns: 26px 1fr; align-items: baseline;
+    column-gap: 4px;
+    color: var(--body);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  .article .signoff-list li .marker {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--teal-soft);
+    font-size: 18px;
+    line-height: 1;
+  }
+  .article .signoff-list li .marker .dot { color: var(--orange-tiny); }
+  .article .signoff-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 26px;
+    color: var(--ink);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- animation ---------- */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .panel-anim { animation: rise 420ms var(--ease-out) both; }
+
+  /* ---------- footer ---------- */
+  .foot {
+    margin-top: 72px;
+    padding-top: 22px;
+    border-top: 1px solid var(--night-hair-soft);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--body-3);
+    letter-spacing: 0.01em;
+    flex-wrap: wrap;
+  }
+  .foot em { font-style: italic; color: var(--body-2); font-family: var(--font-display); font-size: 14px; }
+
+  @media (max-width: 520px) {
+    .date-display { font-size: 44px; }
+    .field-num { font-size: 22px; top: 17px; left: 18px; }
+    .field textarea { padding-left: 48px; padding-right: 18px; font-size: 16px; }
+    .entry { padding: 20px 22px; }
+    .article > p:first-of-type::first-letter { font-size: 3.2em; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="mast">
+      <div class="mast-brand">
+        <div class="mast-mark" role="img" aria-label="Vida Longa e Feliz">
+          <!-- Brand mark: three drops in VLF colors -->
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="6"  cy="12" r="3" fill="#f9782a"/>
+            <circle cx="12" cy="12" r="3" fill="#19bbb3"/>
+            <circle cx="18" cy="12" r="3" fill="#b1d927"/>
+          </svg>
+        </div>
+        <div class="mast-word">Gratidão <em>em dia</em></div>
+      </div>
+      <div class="mast-meta">
+        <span class="dot"></span>
+        <span>vida longa e feliz</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Seções">
+      <button class="tab" data-tab="hoje" role="tab" aria-selected="true">
+        <span class="num">01<span class="dot">.</span></span>
+        Hoje
+      </button>
+      <button class="tab" data-tab="porque" role="tab" aria-selected="false">
+        <span class="num">02<span class="dot">.</span></span>
+        Por que funciona
+      </button>
+    </nav>
+
+    <div id="panel" role="tabpanel"></div>
+
+    <footer class="foot">
+      <span>Seus registros ficam guardados <em>neste dispositivo</em>, no navegador. Nada sobe para servidor.</span>
+      <span id="foot-year"></span>
+    </footer>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------
+     Storage — localStorage only. No network calls anywhere.
+     ------------------------------------------------------------ */
+  var STORAGE_KEY = 'gratidao_em_dia_v3';
+
+  var MESES = ['janeiro','fevereiro','março','abril','maio','junho',
+               'julho','agosto','setembro','outubro','novembro','dezembro'];
+  var DIAS  = ['domingo','segunda-feira','terça-feira','quarta-feira',
+               'quinta-feira','sexta-feira','sábado'];
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function parseKey(k) {
+    var p = k.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+
+  function seedEntries() {
+    var t = new Date();
+    var d1 = new Date(t); d1.setDate(t.getDate() - 2);
+    var d2 = new Date(t); d2.setDate(t.getDate() - 5);
+    return [
+      { date: dateKey(d1), items: [
+        'Café passado pela minha mãe no telefone, juntas, mesmo a 600km.',
+        'Caminhada no fim da tarde. Luz dourada, sem fone, só ouvindo a rua.',
+        'Terminei o livro que estava arrastando há um mês.'
+      ]},
+      { date: dateKey(d2), items: [
+        'Conversa boa com a Marina depois do trabalho.',
+        'Dormi 8h pela primeira vez na semana.'
+      ]}
+    ];
+  }
+
+  function loadEntries() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw === null) {
+        var seeded = seedEntries();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded)); } catch (e) {}
+        return seeded;
+      }
+      var parsed = JSON.parse(raw);
+      // Defensive: ensure it's an array of {date, items[]}
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (e) {
+        return e && typeof e.date === 'string' && Array.isArray(e.items);
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch (e) {
+      // Quota exceeded or storage disabled — fail silently; in-memory state still works.
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Icons — inline SVG strings, no external sprite
+     ------------------------------------------------------------ */
+  var ICON_CHECK  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>';
+  var ICON_TRASH  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+  var ICON_MOMENT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-5Z"/><path d="M16 12h2a2 2 0 0 1 0 4h-2"/><path d="M9 3c-.6 1-.6 2 0 3"/><path d="M13 3c-.6 1-.6 2 0 3"/></svg>';
+
+  /* ------------------------------------------------------------
+     Utility
+     ------------------------------------------------------------ */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function autoGrow(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  /* ------------------------------------------------------------
+     State
+     ------------------------------------------------------------ */
+  var entries = loadEntries();
+  // Sort newest first by ISO date string (lexicographic == chronological for YYYY-MM-DD)
+  entries.sort(function (a, b) { return b.date.localeCompare(a.date); });
+
+  var currentTab = 'hoje';
+  var savedTimer = null;
+
+  /* ------------------------------------------------------------
+     Rendering — Hoje tab
+     ------------------------------------------------------------ */
+  var panel = document.getElementById('panel');
+
+  function mountHoje() {
+    var today = new Date();
+    var tKey = dateKey(today);
+    var todayEntry = null;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].date === tKey) { todayEntry = entries[i]; break; }
+    }
+    var v1 = todayEntry ? (todayEntry.items[0] || '') : '';
+    var v2 = todayEntry ? (todayEntry.items[1] || '') : '';
+    var v3 = todayEntry ? (todayEntry.items[2] || '') : '';
+
+    panel.innerHTML =
+      '<div class="panel-anim">' +
+        '<section class="date-block">' +
+          '<div class="date-eyebrow">' +
+            '<span>' + DIAS[today.getDay()] + '</span>' +
+            '<span class="rule"></span>' +
+            '<span class="moment">' + ICON_MOMENT + '<span>o seu momento</span></span>' +
+          '</div>' +
+          '<h1 class="date-display">' +
+            '<span>' + today.getDate() + '</span>' +
+            '<span class="month">de ' + MESES[today.getMonth()] + '</span>' +
+            '<span class="year">' + today.getFullYear() + '</span>' +
+          '</h1>' +
+        '</section>' +
+
+        '<p class="prompt-line">Pequenas alegrias contam.</p>' +
+
+        '<div class="form">' +
+          fieldHtml(1, v1, 'Algo que te fez sorrir hoje…', false) +
+          fieldHtml(2, v2, 'Outra coisa, se vier…', true) +
+          fieldHtml(3, v3, 'E mais uma, sem pressão…', true) +
+        '</div>' +
+
+        '<div class="form-foot">' +
+          '<span class="form-note">Só a primeira é obrigatória — 2 e 3 são opcionais.</span>' +
+          '<div class="save-row">' +
+            '<span class="saved-chip" id="saved-chip" aria-live="polite">guardado — durma bem.</span>' +
+            '<button class="btn-save" id="btn-save" type="button" title="Salvar (⌘/Ctrl + Enter)">' + ICON_CHECK + ' Salvar</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="entries-head">' +
+          '<span class="label">Anotações anteriores</span>' +
+          '<span class="rule"></span>' +
+          '<span class="count" id="entries-count"></span>' +
+        '</div>' +
+
+        '<div id="entries-container"></div>' +
+      '</div>';
+
+    // Wire textareas
+    var tas = panel.querySelectorAll('textarea');
+    for (var j = 0; j < tas.length; j++) {
+      (function (ta) {
+        ta.addEventListener('input', function () { autoGrow(ta); updateSaveDisabled(); });
+        // Defer initial autogrow until layout settles
+        requestAnimationFrame(function () { autoGrow(ta); });
+      })(tas[j]);
+    }
+
+    document.getElementById('btn-save').addEventListener('click', onSave);
+    updateSaveDisabled();
+    renderEntries();
+  }
+
+  function fieldHtml(n, value, placeholder, optional) {
+    return '' +
+      '<div class="field">' +
+        '<span class="field-num">' + n + '<span class="dot">.</span></span>' +
+        '<textarea data-field="' + n + '" rows="1" ' +
+          'aria-label="Gratidão ' + n + (optional ? ' (opcional)' : '') + '" ' +
+          'placeholder="' + esc(placeholder) + '">' + esc(value) + '</textarea>' +
+      '</div>';
+  }
+
+  function getFieldValues() {
+    return [
+      (panel.querySelector('textarea[data-field="1"]') || {}).value || '',
+      (panel.querySelector('textarea[data-field="2"]') || {}).value || '',
+      (panel.querySelector('textarea[data-field="3"]') || {}).value || ''
+    ];
+  }
+
+  function updateSaveDisabled() {
+    var btn = document.getElementById('btn-save');
+    if (!btn) return;
+    var v = getFieldValues();
+    btn.disabled = v[0].trim().length === 0;
+  }
+
+  function onSave() {
+    var v = getFieldValues();
+    if (!v[0].trim()) return;
+
+    var items = [];
+    for (var i = 0; i < v.length; i++) {
+      var t = v[i].trim();
+      if (t.length > 0) items.push(t);
+    }
+
+    var tKey = dateKey(new Date());
+    var existing = -1;
+    for (var k = 0; k < entries.length; k++) {
+      if (entries[k].date === tKey) { existing = k; break; }
+    }
+    if (existing >= 0) {
+      entries[existing] = { date: tKey, items: items };
+    } else {
+      entries.unshift({ date: tKey, items: items });
+    }
+    entries.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    persist();
+
+    // Clear inputs
+    var tas = panel.querySelectorAll('textarea');
+    for (var m = 0; m < tas.length; m++) { tas[m].value = ''; autoGrow(tas[m]); }
+    updateSaveDisabled();
+
+    // Feedback chip
+    var chip = document.getElementById('saved-chip');
+    if (chip) {
+      chip.classList.add('show');
+      if (savedTimer) clearTimeout(savedTimer);
+      savedTimer = setTimeout(function () { chip.classList.remove('show'); }, 2400);
+    }
+
+    renderEntries();
+  }
+
+  function renderEntries() {
+    var container = document.getElementById('entries-container');
+    var countEl = document.getElementById('entries-count');
+    if (!container || !countEl) return;
+
+    if (entries.length === 0) {
+      container.innerHTML =
+        '<div class="empty">Nada por aqui ainda.' +
+          '<span class="small">Escreva sua primeira gratidão e ela aparece neste espaço.</span>' +
+        '</div>';
+      countEl.textContent = '0 dias';
+      return;
+    }
+
+    countEl.textContent = entries.length + ' ' + (entries.length === 1 ? 'dia' : 'dias');
+
+    var html = '<div class="entries">';
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var d = parseKey(e.date);
+      var lis = '';
+      for (var j = 0; j < e.items.length; j++) {
+        lis +=
+          '<li>' +
+            '<span class="marker">' + (j + 1) + '<span class="dot">.</span></span>' +
+            '<span>' + esc(e.items[j]) + '</span>' +
+          '</li>';
+      }
+      var delay = Math.min(i * 60, 360);
+      html +=
+        '<article class="entry" data-date="' + esc(e.date) + '" style="animation-delay: ' + delay + 'ms">' +
+          '<button class="entry-delete" type="button" aria-label="Apagar anotação de ' + d.getDate() + ' de ' + MESES[d.getMonth()] + '" title="Apagar">' + ICON_TRASH + '</button>' +
+          '<header class="entry-head">' +
+            '<h3 class="entry-date">' + d.getDate() + ' <em>de ' + MESES[d.getMonth()] + '</em></h3>' +
+            '<span class="entry-weekday">' + DIAS[d.getDay()] + '</span>' +
+          '</header>' +
+          '<ul class="entry-list">' + lis + '</ul>' +
+        '</article>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+
+    // Wire delete buttons
+    var btns = container.querySelectorAll('.entry-delete');
+    for (var b = 0; b < btns.length; b++) {
+      btns[b].addEventListener('click', function (ev) {
+        var article = ev.currentTarget.closest('.entry');
+        if (!article) return;
+        var date = article.getAttribute('data-date');
+        entries = entries.filter(function (e) { return e.date !== date; });
+        persist();
+        renderEntries();
+        // If we deleted today's entry, also clear the form's prefilled values
+        if (date === dateKey(new Date())) {
+          var tas = panel.querySelectorAll('textarea');
+          // Only clear if no edits in progress (all fields match the deleted entry would be too clever).
+          // Safer: leave the form alone — the user can still type new content.
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Rendering — Por que funciona
+     ------------------------------------------------------------ */
+  function mountPorque() {
+    panel.innerHTML =
+      '<article class="article panel-anim">' +
+        '<div class="eyebrow"><span class="dot"></span><span>Por que funciona</span></div>' +
+        '<h1>O que a ciência sabe sobre <em>agradecer</em></h1>' +
+        '<p class="lede">Listar três coisas boas do dia parece pequeno demais para mudar alguma coisa. E, no entanto, é uma das intervenções comportamentais mais bem estudadas dos últimos vinte anos.</p>' +
+
+        '<p>A gratidão registrada por escrito não é uma técnica de bem-estar genérica. É um comportamento específico, repetível, com efeitos mensuráveis. Quando você anota algo que aconteceu de bom, sua atenção retorna ao evento e o reconsolida de forma mais detalhada. Não é o agradecimento abstrato que importa. É o ato de selecionar, descrever e revisitar.</p>' +
+
+        '<h2><span class="num">01<span class="dot">.</span></span> Cortisol e o fim do dia</h2>' +
+        '<p>O cortisol segue um ritmo previsível: alto pela manhã, em queda à noite. Em pessoas com insônia ou ansiedade crônica, essa curva achata. O cortisol fica elevado quando deveria estar baixo.</p>' +
+        '<p>Estudos com diários de gratidão de cinco a quinze minutos antes de dormir registraram queda nos níveis noturnos de cortisol salivar após algumas semanas (Emmons &amp; McCullough, 2003). O mecanismo faz sentido: antes de adormecer, o cérebro tende a varrer ameaças pendentes. Redirecionar essa varredura para eventos positivos reduz a ativação simpática residual.</p>' +
+
+        '<p class="pull">O que você escolhe revisitar antes de dormir é o que seu cérebro consolida durante a noite. Não é metáfora.</p>' +
+
+        '<h2><span class="num">02<span class="dot">.</span></span> Sono</h2>' +
+        '<p>O efeito sobre o sono é o mais replicado da literatura. Em ensaios com adultos saudáveis e com pacientes com dores crônicas, escrever três a cinco itens de gratidão antes de dormir está associado a maior tempo total de sono, menor latência para adormecer e melhor qualidade subjetiva (Wood, Joseph &amp; Maltby, 2008 a 2011).</p>' +
+        '<p>Os pesquisadores atribuem o efeito menos ao conteúdo dos itens e mais ao desvio de atenção das preocupações imediatas. Um redirecionamento cognitivo que, repetido por semanas, vira hábito. O cérebro é preguiçoso no bom sentido: automatiza o que a gente repete.</p>' +
+
+        '<h2><span class="num">03<span class="dot">.</span></span> Neuroplasticidade</h2>' +
+        '<p>A prática repetida ativa regiões do córtex pré-frontal medial associadas à avaliação social positiva e à empatia. Em imagens de ressonância funcional, voluntários que mantiveram diários de gratidão por oito semanas mostraram padrões de atividade distintos em tarefas sem nenhuma relação com gratidão (Kyeong et al., 2017). Sinal de que a rede ficou mais acessível por baixo custo.</p>' +
+        '<p>Não é “reprogramar o cérebro” no sentido de marketing. É o que acontece com qualquer comportamento praticado regularmente. O cérebro economiza energia automatizando o que a gente faz com frequência.</p>' +
+
+        '<h2><span class="num">04<span class="dot">.</span></span> Saúde cardiovascular</h2>' +
+        '<p>Os achados aqui são mais modestos, mas consistentes em pacientes com insuficiência cardíaca estágio B: oito semanas de prática diária reduziram marcadores inflamatórios e melhoraram a variabilidade da frequência cardíaca, um índice de equilíbrio autonômico (Redwine et al., 2016). O mecanismo provável passa por melhora do sono, redução de ruminação e maior adesão a outros comportamentos saudáveis.</p>' +
+        '<p>Ninguém está propondo gratidão no lugar de medicação. O que a literatura sugere é que ela soma, sem custo e sem efeito colateral.</p>' +
+
+        '<p>Vale uma observação honesta antes de fechar: o efeito existe, mas é discreto. Não é uma transformação. É um pequeno deslocamento na direção certa, repetido por tempo suficiente para acumular. Por isso este aplicativo pede três linhas e não trinta. O objetivo é que você volte amanhã.</p>' +
+
+        '<div class="signoff">' +
+          '<p class="signoff-lede">Três coisas pelas quais sou grata, hoje e sempre.</p>' +
+          '<ul class="signoff-list">' +
+            '<li><span class="marker">1<span class="dot">.</span></span><span>Que você existe e está aqui.</span></li>' +
+            '<li><span class="marker">2<span class="dot">.</span></span><span>Que posso fazer algo útil com o que aprendi.</span></li>' +
+            '<li><span class="marker">3<span class="dot">.</span></span><span>Que a gente faz isso junto, cada um no seu ritmo.</span></li>' +
+          '</ul>' +
+          '<p class="signoff-name">Claire</p>' +
+        '</div>' +
+      '</article>';
+  }
+
+  /* ------------------------------------------------------------
+     Tab switching
+     ------------------------------------------------------------ */
+  function showTab(name) {
+    currentTab = name;
+    var btns = document.querySelectorAll('.tab');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-selected', String(btns[i].getAttribute('data-tab') === name));
+    }
+    if (name === 'hoje') mountHoje();
+    else mountPorque();
+    // Smooth scroll handled by the rise animation; no scrollIntoView per project rules
+  }
+
+  var tabBtns = document.querySelectorAll('.tab');
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener('click', function () {
+      showTab(this.getAttribute('data-tab'));
+    });
+  }
+
+  /* ------------------------------------------------------------
+     Global keyboard: Cmd/Ctrl + Enter to save (Hoje only)
+     ------------------------------------------------------------ */
+  window.addEventListener('keydown', function (e) {
+    if (currentTab === 'hoje' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      onSave();
+    }
+  });
+
+  /* ------------------------------------------------------------
+     Footer year + first paint
+     ------------------------------------------------------------ */
+  document.getElementById('foot-year').textContent = 'VLF · ' + new Date().getFullYear();
+  showTab('hoje');
+})();
+</script>
+</body>
+</html>
