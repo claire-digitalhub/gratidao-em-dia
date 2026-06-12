@@ -661,37 +661,52 @@
     return new Date(p[0], p[1] - 1, p[2]);
   }
 
-  function seedEntries() {
-    var t = new Date();
-    var d1 = new Date(t); d1.setDate(t.getDate() - 2);
-    var d2 = new Date(t); d2.setDate(t.getDate() - 5);
-    return [
-      { date: dateKey(d1), items: [
-        'Café passado pela minha mãe no telefone, juntas, mesmo a 600km.',
-        'Caminhada no fim da tarde. Luz dourada, sem fone, só ouvindo a rua.',
-        'Terminei o livro que estava arrastando há um mês.'
-      ]},
-      { date: dateKey(d2), items: [
-        'Conversa boa com a Marina depois do trabalho.',
-        'Dormi 8h pela primeira vez na semana.'
-      ]}
-    ];
+  /* SEC-1: limites de sanitização do estado vindo do localStorage */
+  var MAX_ITEMS    = 3;
+  var MAX_ITEM_LEN = 500;
+  var DATE_RE      = /^\d{4}-\d{2}-\d{2}$/;
+
+  /* SEC-1: valida que a chave é YYYY-MM-DD e uma data real
+     (evita "NaN de undefined" no render com storage adulterado) */
+  function isValidDateKey(k) {
+    if (typeof k !== 'string' || !DATE_RE.test(k)) return false;
+    var d = parseKey(k);
+    return !isNaN(d.getTime()) && dateKey(d) === k;
   }
 
+  /* SEC-1: força items a serem strings não vazias, com teto de
+     quantidade e tamanho (evita "[object Object]" e storage inflado) */
+  function sanitizeItems(items) {
+    if (!Array.isArray(items)) return [];
+    var out = [];
+    for (var i = 0; i < items.length && out.length < MAX_ITEMS; i++) {
+      if (typeof items[i] !== 'string') continue;
+      var t = items[i].trim().slice(0, MAX_ITEM_LEN);
+      if (t.length > 0) out.push(t);
+    }
+    return out;
+  }
+
+  /* LOG-3: seedEntries removido — usuário novo começa com o estado
+     vazio em vez de anotações demo gravadas como se fossem dele. */
   function loadEntries() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw === null) {
-        var seeded = seedEntries();
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded)); } catch (e) {}
-        return seeded;
-      }
+      if (raw === null) return [];
       var parsed = JSON.parse(raw);
-      // Defensive: ensure it's an array of {date, items[]}
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter(function (e) {
-        return e && typeof e.date === 'string' && Array.isArray(e.items);
-      });
+      /* SEC-1: validação campo a campo + dedupe por data */
+      var clean = [];
+      var seen = {};
+      for (var i = 0; i < parsed.length; i++) {
+        var e = parsed[i];
+        if (!e || !isValidDateKey(e.date) || seen[e.date]) continue;
+        var items = sanitizeItems(e.items);
+        if (items.length === 0) continue;
+        seen[e.date] = true;
+        clean.push({ date: e.date, items: items });
+      }
+      return clean;
     } catch (e) {
       return [];
     }
@@ -733,12 +748,28 @@
   /* ------------------------------------------------------------
      State
      ------------------------------------------------------------ */
+  /* DRY-1: busca da entrada por data num lugar só
+     (antes duplicada em mountHoje e onSave) */
+  function findEntryIndex(key) {
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].date === key) return i;
+    }
+    return -1;
+  }
+
+  /* DRY-2: sort newest-first num lugar só (lexicographic == chronological
+     para YYYY-MM-DD); antes duplicado no init e no onSave */
+  function sortEntries() {
+    entries.sort(function (a, b) { return b.date.localeCompare(a.date); });
+  }
+
   var entries = loadEntries();
-  // Sort newest first by ISO date string (lexicographic == chronological for YYYY-MM-DD)
-  entries.sort(function (a, b) { return b.date.localeCompare(a.date); });
+  sortEntries();
 
   var currentTab = 'hoje';
   var savedTimer = null;
+  /* LOG-2: dia que a aba Hoje renderizou por último */
+  var mountedKey = null;
 
   /* ------------------------------------------------------------
      Rendering — Hoje tab
@@ -748,13 +779,13 @@
   function mountHoje() {
     var today = new Date();
     var tKey = dateKey(today);
-    var todayEntry = null;
-    for (var i = 0; i < entries.length; i++) {
-      if (entries[i].date === tKey) { todayEntry = entries[i]; break; }
-    }
-    var v1 = todayEntry ? (todayEntry.items[0] || '') : '';
-    var v2 = todayEntry ? (todayEntry.items[1] || '') : '';
-    var v3 = todayEntry ? (todayEntry.items[2] || '') : '';
+    mountedKey = tKey; /* LOG-2 */
+    /* DRY-1: lookup via helper */
+    var idx = findEntryIndex(tKey);
+    var items = idx >= 0 ? entries[idx].items : [];
+    var v1 = items[0] || '';
+    var v2 = items[1] || '';
+    var v3 = items[2] || '';
 
     panel.innerHTML =
       '<div class="panel-anim">' +
@@ -807,6 +838,10 @@
     }
 
     document.getElementById('btn-save').addEventListener('click', onSave);
+    /* FF-1: delegation — um listener no container em vez de
+       re-vincular cada botão de delete a cada renderEntries() */
+    document.getElementById('entries-container')
+      .addEventListener('click', onEntriesClick);
     updateSaveDisabled();
     renderEntries();
   }
@@ -815,7 +850,7 @@
     return '' +
       '<div class="field">' +
         '<span class="field-num">' + n + '<span class="dot">.</span></span>' +
-        '<textarea data-field="' + n + '" rows="1" ' +
+        '<textarea data-field="' + n + '" rows="1" maxlength="' + MAX_ITEM_LEN + '" ' + /* SEC-1 */
           'aria-label="Gratidão ' + n + (optional ? ' (opcional)' : '') + '" ' +
           'placeholder="' + esc(placeholder) + '">' + esc(value) + '</textarea>' +
       '</div>';
@@ -836,43 +871,67 @@
     btn.disabled = v[0].trim().length === 0;
   }
 
-  function onSave() {
-    var v = getFieldValues();
-    if (!v[0].trim()) return;
+  /* SR-1: cada função abaixo tem um trabalho só —
+     coletar, persistir, sincronizar form, notificar. */
 
-    var items = [];
-    for (var i = 0; i < v.length; i++) {
-      var t = v[i].trim();
-      if (t.length > 0) items.push(t);
-    }
+  /* coleta + valida (reusa sanitizeItems do SEC-1) */
+  function collectItems() {
+    return sanitizeItems(getFieldValues());
+  }
 
-    var tKey = dateKey(new Date());
-    var existing = -1;
-    for (var k = 0; k < entries.length; k++) {
-      if (entries[k].date === tKey) { existing = k; break; }
-    }
-    if (existing >= 0) {
-      entries[existing] = { date: tKey, items: items };
+  /* persiste a entrada de hoje (upsert + sort + save) */
+  function upsertToday(items) {
+    var tKey = dateKey();
+    var idx = findEntryIndex(tKey); /* DRY-1 */
+    if (idx >= 0) {
+      entries[idx] = { date: tKey, items: items };
     } else {
       entries.unshift({ date: tKey, items: items });
     }
-    entries.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    sortEntries(); /* DRY-2 */
     persist();
+  }
 
-    // Clear inputs
+  /* LOG-1: form espelha a entrada de hoje em vez de limpar.
+     Antes: form limpava após salvar; um segundo save com 1 item
+     SUBSTITUÍA a entrada do dia e perdia os outros itens em silêncio. */
+  function syncFormFromToday() {
+    var idx = findEntryIndex(dateKey());
+    var items = idx >= 0 ? entries[idx].items : [];
     var tas = panel.querySelectorAll('textarea');
-    for (var m = 0; m < tas.length; m++) { tas[m].value = ''; autoGrow(tas[m]); }
-    updateSaveDisabled();
-
-    // Feedback chip
-    var chip = document.getElementById('saved-chip');
-    if (chip) {
-      chip.classList.add('show');
-      if (savedTimer) clearTimeout(savedTimer);
-      savedTimer = setTimeout(function () { chip.classList.remove('show'); }, 2400);
+    for (var i = 0; i < tas.length; i++) {
+      tas[i].value = items[i] || '';
+      autoGrow(tas[i]);
     }
+    updateSaveDisabled();
+  }
 
-    renderEntries();
+  /* feedback visual */
+  function showSavedChip() {
+    var chip = document.getElementById('saved-chip');
+    if (!chip) return;
+    chip.classList.add('show');
+    if (savedTimer) clearTimeout(savedTimer);
+    savedTimer = setTimeout(function () { chip.classList.remove('show'); }, 2400);
+  }
+
+  /* orquestra apenas */
+  function onSave() {
+    /* regra do produto: a 1ª gratidão é obrigatória (vale também
+       para o atalho ⌘/Ctrl+Enter, que não passa pelo botão) */
+    if (getFieldValues()[0].trim().length === 0) return;
+    var items = collectItems();
+    if (items.length === 0) return;
+    upsertToday(items);
+    if (mountedKey !== dateKey()) {
+      /* LOG-2: dia virou com a aba aberta — salva no dia certo
+         e re-monta o header/form para a data nova */
+      mountHoje();
+    } else {
+      syncFormFromToday(); /* LOG-1 */
+      renderEntries();
+    }
+    showSavedChip();
   }
 
   function renderEntries() {
@@ -916,25 +975,29 @@
     }
     html += '</div>';
     container.innerHTML = html;
+    /* FF-1: sem re-binding aqui — o clique é tratado por delegation
+       em onEntriesClick, vinculado uma vez no mountHoje.
+       Q-1: bloco morto de "limpar form" removido; o caso real é
+       tratado em deleteEntry via syncFormFromToday (LOG-1). */
+  }
 
-    // Wire delete buttons
-    var btns = container.querySelectorAll('.entry-delete');
-    for (var b = 0; b < btns.length; b++) {
-      btns[b].addEventListener('click', function (ev) {
-        var article = ev.currentTarget.closest('.entry');
-        if (!article) return;
-        var date = article.getAttribute('data-date');
-        entries = entries.filter(function (e) { return e.date !== date; });
-        persist();
-        renderEntries();
-        // If we deleted today's entry, also clear the form's prefilled values
-        if (date === dateKey(new Date())) {
-          var tas = panel.querySelectorAll('textarea');
-          // Only clear if no edits in progress (all fields match the deleted entry would be too clever).
-          // Safer: leave the form alone — the user can still type new content.
-        }
-      });
-    }
+  /* SR: delegation handler — só identifica o alvo e delega */
+  function onEntriesClick(ev) {
+    var btn = ev.target.closest('.entry-delete');
+    if (!btn) return;
+    var article = btn.closest('.entry');
+    if (!article) return;
+    deleteEntry(article.getAttribute('data-date'));
+  }
+
+  /* SR: remove a entrada e mantém form/lista coerentes */
+  function deleteEntry(date) {
+    entries = entries.filter(function (e) { return e.date !== date; });
+    persist();
+    renderEntries();
+    /* LOG-1: se apagou a entrada de hoje, o form (que espelha o dia)
+       também é limpo — antes ficava com os valores órfãos */
+    if (date === dateKey()) syncFormFromToday();
   }
 
   /* ------------------------------------------------------------
@@ -945,43 +1008,44 @@
       '<article class="article panel-anim">' +
         '<div class="eyebrow"><span class="dot"></span><span>Por que funciona</span></div>' +
         '<h1>O que a ciência sabe sobre <em>agradecer</em></h1>' +
-        '<p class="lede">Listar três coisas boas do dia parece pequeno demais para mudar alguma coisa. E, no entanto, é uma das intervenções comportamentais mais bem estudadas dos últimos vinte anos.</p>' +
+        '<p class="lede">Listar três coisas boas do dia parece pequeno demais para mudar alguma coisa. No entanto, essa é uma das práticas breves de reflexão positiva mais estudadas dos últimos vinte anos.</p>' +
 
-        '<p>A gratidão registrada por escrito não é uma técnica de bem-estar genérica. É um comportamento específico, repetível, com efeitos mensuráveis. Quando você anota algo que aconteceu de bom, sua atenção retorna ao evento e o reconsolida de forma mais detalhada. Não é o agradecimento abstrato que importa. É o ato de selecionar, descrever e revisitar.</p>' +
+        '<p>A gratidão registrada por escrito não é apenas uma ideia vaga de bem-estar. É um comportamento específico, repetível, com efeitos mensuráveis. Quando você anota algo de bom que aconteceu, sua atenção volta ao evento, a memória o reorganiza e a forma como aquele momento é processado muda. Não é o agradecimento abstrato que importa. É o ato de selecionar, descrever e revisitar.</p>' +
 
         '<h2><span class="num">01<span class="dot">.</span></span> Cortisol e o fim do dia</h2>' +
-        '<p>O cortisol segue um ritmo previsível: alto pela manhã, em queda à noite. Em pessoas com insônia ou ansiedade crônica, essa curva achata. O cortisol fica elevado quando deveria estar baixo.</p>' +
-        '<p>Estudos com diários de gratidão de cinco a quinze minutos antes de dormir registraram queda nos níveis noturnos de cortisol salivar após algumas semanas (Emmons &amp; McCullough, 2003). O mecanismo faz sentido: antes de adormecer, o cérebro tende a varrer ameaças pendentes. Redirecionar essa varredura para eventos positivos reduz a ativação simpática residual.</p>' +
-
-        '<p class="pull">O que você escolhe revisitar antes de dormir é o que seu cérebro consolida durante a noite. Não é metáfora.</p>' +
+        '<p>O cortisol segue um ritmo previsível: mais alto pela manhã e mais baixo à noite. Quando a gente está sob estresse crônico, com ansiedade ou com sono ruim, essa curva se desorganiza.</p>' +
+        '<p>Antes de dormir, o cérebro tende a revisar o que ficou em aberto. Se a gente conseguir deslocar um pouco dessa revisão, ainda que só um pouco, das ameaças para experiências positivas, o corpo pode encerrar o dia de outro jeito.</p>' +
+        '<p class="pull">O que você escolhe revisitar antes de dormir é o que seu cérebro vai processar durante a noite. Não é metáfora.</p>' +
+        '<p>Estudos com diários de gratidão mostram redução da tensão subjetiva antes de dormir. Em alguns casos, também aparecem sinais fisiológicos compatíveis com menor estresse noturno, embora o mecanismo exato ainda não tenha sido totalmente elucidado. Mas o padrão é suficientemente consistente para ser interessante.</p>' +
 
         '<h2><span class="num">02<span class="dot">.</span></span> Sono</h2>' +
-        '<p>O efeito sobre o sono é o mais replicado da literatura. Em ensaios com adultos saudáveis e com pacientes com dores crônicas, escrever três a cinco itens de gratidão antes de dormir está associado a maior tempo total de sono, menor latência para adormecer e melhor qualidade subjetiva (Wood, Joseph &amp; Maltby, 2008 a 2011).</p>' +
-        '<p>Os pesquisadores atribuem o efeito menos ao conteúdo dos itens e mais ao desvio de atenção das preocupações imediatas. Um redirecionamento cognitivo que, repetido por semanas, vira hábito. O cérebro é preguiçoso no bom sentido: automatiza o que a gente repete.</p>' +
+        '<p>O efeito sobre o sono é o mais bem documentado dessa literatura toda. Pessoas que praticam gratidão regularmente relatam melhor qualidade subjetiva do sono, menos pensamentos negativos ao deitar e, em alguns estudos, menor tempo até adormecer.</p>' +
+        '<p>A explicação mais provável não está no conteúdo exato do que você escreve, mas no redirecionamento da atenção. Quando isso se repete por dias ou semanas, pode virar um novo padrão mental para o fim do dia, tipo um hábito que seu cérebro aprende a repetir sozinho.</p>' +
+        '<p>É simples demais pra ser verdade? Talvez. Mas a fisiologia não se importa com o que a gente acha complicado o bastante.</p>' +
 
         '<h2><span class="num">03<span class="dot">.</span></span> Neuroplasticidade</h2>' +
-        '<p>A prática repetida ativa regiões do córtex pré-frontal medial associadas à avaliação social positiva e à empatia. Em imagens de ressonância funcional, voluntários que mantiveram diários de gratidão por oito semanas mostraram padrões de atividade distintos em tarefas sem nenhuma relação com gratidão (Kyeong et al., 2017). Sinal de que a rede ficou mais acessível por baixo custo.</p>' +
-        '<p>Não é “reprogramar o cérebro” no sentido de marketing. É o que acontece com qualquer comportamento praticado regularmente. O cérebro economiza energia automatizando o que a gente faz com frequência.</p>' +
+        '<p>A prática repetida de gratidão parece envolver circuitos cerebrais associados à avaliação social positiva, à empatia e ao processamento emocional. Imagens de ressonância funcional mostram padrões de atividade distintos após algumas semanas de prática, inclusive em tarefas que não mencionam gratidão.</p>' +
+        '<p>Isso não significa “reprogramar o cérebro” no sentido de marketing que a gente vê por aí. Significa apenas que o cérebro responde ao que é repetido. Ele aprende por frequência.</p>' +
 
         '<h2><span class="num">04<span class="dot">.</span></span> Saúde cardiovascular</h2>' +
-        '<p>Os achados aqui são mais modestos, mas consistentes em pacientes com insuficiência cardíaca estágio B: oito semanas de prática diária reduziram marcadores inflamatórios e melhoraram a variabilidade da frequência cardíaca, um índice de equilíbrio autonômico (Redwine et al., 2016). O mecanismo provável passa por melhora do sono, redução de ruminação e maior adesão a outros comportamentos saudáveis.</p>' +
-        '<p>Ninguém está propondo gratidão no lugar de medicação. O que a literatura sugere é que ela soma, sem custo e sem efeito colateral.</p>' +
-
-        '<p>Vale uma observação honesta antes de fechar: o efeito existe, mas é discreto. Não é uma transformação. É um pequeno deslocamento na direção certa, repetido por tempo suficiente para acumular. Por isso este aplicativo pede três linhas e não trinta. O objetivo é que você volte amanhã.</p>' +
+        '<p>Os achados aqui são mais modestos, mas interessantes. Em pacientes com insuficiência cardíaca no estágio B, algumas semanas de prática de gratidão foram associadas à melhora de marcadores inflamatórios e à variabilidade da frequência cardíaca, um indicador do equilíbrio autonômico.</p>' +
+        '<p>Isso não coloca a gratidão no lugar de medicação, de acompanhamento médico ou de mudança clínica no estilo de vida. O que esses estudos sugerem é outra coisa: uma prática simples pode somar sem custo alto nem peso extra na rotina.</p>' +
+        '<p>Vale uma observação honesta antes de fechar: o efeito existe, mas costuma ser discreto. Não é uma transformação súbita. É um pequeno deslocamento na direção certa, repetido o suficiente para se acumular.</p>' +
+        '<p>Por isso, este aplicativo pede três linhas, não trinta. O objetivo não é impressionar, e sim fazer você voltar amanhã.</p>' +
 
         '<div class="signoff">' +
           '<p class="signoff-lede">Três coisas pelas quais sou grata, hoje e sempre.</p>' +
           '<ul class="signoff-list">' +
             '<li><span class="marker">1<span class="dot">.</span></span><span>Que você existe e está aqui.</span></li>' +
             '<li><span class="marker">2<span class="dot">.</span></span><span>Que posso fazer algo útil com o que aprendi.</span></li>' +
-            '<li><span class="marker">3<span class="dot">.</span></span><span>Que a gente faz isso junto, cada um no seu ritmo.</span></li>' +
+            '<li><span class="marker">3<span class="dot">.</span></span><span>Que a gente faça isso junto, cada um no seu ritmo.</span></li>' +
           '</ul>' +
           '<p class="signoff-name">Claire</p>' +
         '</div>' +
       '</article>';
   }
 
-  /* ------------------------------------------------------------
+    /* ------------------------------------------------------------
      Tab switching
      ------------------------------------------------------------ */
   function showTab(name) {
@@ -1010,6 +1074,27 @@
       e.preventDefault();
       onSave();
     }
+  });
+
+  /* ------------------------------------------------------------
+     LOG-2: virada de meia-noite com a página aberta.
+     Antes: o header mostrava o dia velho para sempre e o form
+     "de ontem" continuava na tela. Agora, ao voltar para a aba
+     num dia novo, re-monta — mas só se não houver texto não salvo.
+     ------------------------------------------------------------ */
+  function formHasUnsavedEdits() {
+    var idx = findEntryIndex(mountedKey);
+    var saved = idx >= 0 ? entries[idx].items : [];
+    var v = getFieldValues();
+    for (var i = 0; i < 3; i++) {
+      if (v[i].trim() !== (saved[i] || '')) return true;
+    }
+    return false;
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || currentTab !== 'hoje') return;
+    if (mountedKey !== dateKey() && !formHasUnsavedEdits()) mountHoje();
   });
 
   /* ------------------------------------------------------------
